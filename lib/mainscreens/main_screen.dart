@@ -38,7 +38,9 @@ static const CameraPosition _jau = CameraPosition(
   );
 
   GlobalKey<ScaffoldState> sKey = GlobalKey<ScaffoldState>();
-  double searchLocationContainerHeight = 200;
+  double searchLocationContainerHeight = 220;
+  double rideDetailsContainerHeight = 0;
+  bool showRideDetails = false;
 
   Position? userCurrentPosition;
   var geoLocator = Geolocator();
@@ -551,20 +553,25 @@ locateUserPosition() async {
                   sKey.currentState!.openDrawer(); //exibir hamburguer
                 }
                 else {
-                  
-                    // Chame a função para limpar a pesquisa e redefinir o texto
-        clearSearchAndResetText();
-        removeRequestAndRefresh();
-        // Retorne ao estado anterior pronto para buscar um novo local
-        Navigator.push(context, MaterialPageRoute(builder: (c) => MainScreen()));
-
+                  setState(() {
+                    // Resetar estado da UI
+                    openNavigationDrawer = true;
+                    searchLocationContainerHeight = 220;
+                    rideDetailsContainerHeight = 0;
+                    showRideDetails = false;
+                    bottomPaddingOfMap = 255;
                     
-        // Retorne ao estado anterior pronto para buscar um novo local ESTE CODE ESTAVA TRAVANDO EM DEPURACAO
-        // Navigator.pushReplacement(
-        //   context,
-        //   MaterialPageRoute(builder: (context) => const MySplashScreen()),
-        // );
-      }
+                    // Limpar mapa
+                    polylineSet.clear();
+                    markersSet.clear();
+                    circlesSet.clear();
+                    pLineCoordinatesList.clear();
+                  });
+                  
+                  // Chame a função para limpar a pesquisa e redefinir o texto
+                  clearSearchAndResetText();
+                  removeRequestAndRefresh();
+                }
                
               },
               child: Container(
@@ -618,10 +625,10 @@ locateUserPosition() async {
                   ]
                 ),
                 child: Padding(
-                  padding:  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
+                  padding:  const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                         //Partindo de:
                       GestureDetector(
                         onTap: () async {
@@ -672,13 +679,13 @@ locateUserPosition() async {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       const Divider(
                         height: 1,
                         thickness: 1,
                         color: Colors.grey,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       //destino
                       GestureDetector(
                         onTap: () async {
@@ -732,17 +739,17 @@ locateUserPosition() async {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       const Divider(
                         height: 1,
                         thickness: 1,
                         color: Colors.grey,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
 
                       SizedBox(
                         width: double.infinity, 
-                        height: 45,
+                        height: 42,
                         child: ElevatedButton(
                           onPressed: () {
                             if(Provider.of<AppInfo>(context, listen: false).userDropOffLocation != null) {
@@ -761,16 +768,183 @@ locateUserPosition() async {
                           child: const Text("BUSCAR CORRIDA"),
                         ),
                       ),
-                    ]
-                    ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
+
+          // Detalhes da corrida (distância, tempo, preço)
+          if (showRideDetails)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: AnimatedSize(
+                curve: Curves.easeIn,
+                duration: const Duration(milliseconds: 200),
+                child: Container(
+                  height: rideDetailsContainerHeight,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.only(
+                      topRight: Radius.circular(20),
+                      topLeft: Radius.circular(20),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        blurRadius: 15,
+                        spreadRadius: 3,
+                        color: Colors.black.withOpacity(0.2),
+                        offset: const Offset(0, -3),
+                      )
+                    ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Column(
+                      children: [
+                        // Linha de arraste
+                        Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Título
+                        const Text(
+                          'Detalhes da Corrida',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF222222),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Card com informações
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF5F5F5),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              _buildRideInfoRow(
+                                Icons.straighten,
+                                'Distância',
+                                tripDirectionDetailsInfo?.distance_text ?? '0 km',
+                              ),
+                              const Divider(height: 24),
+                              _buildRideInfoRow(
+                                Icons.access_time,
+                                'Tempo estimado',
+                                tripDirectionDetailsInfo?.duration_text ?? '0 min',
+                              ),
+                              const Divider(height: 24),
+                              _buildRideInfoRow(
+                                Icons.attach_money,
+                                'Valor estimado',
+                                _calculateFare(),
+                                isPrice: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Botão Confirmar
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              if(Provider.of<AppInfo>(context, listen: false).userDropOffLocation != null) {
+                                saveRideRequestInformation();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF222222),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'CONFIRMAR CORRIDA',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       )
     );
+  }
+
+  Widget _buildRideInfoRow(IconData icon, String label, String value, {bool isPrice = false}) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF222222), size: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 15,
+              color: Color(0xFF666666),
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isPrice ? 20 : 16,
+            fontWeight: isPrice ? FontWeight.bold : FontWeight.w600,
+            color: isPrice ? const Color(0xFF00AA00) : const Color(0xFF222222),
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _calculateFare() {
+    if (tripDirectionDetailsInfo == null || tripDirectionDetailsInfo!.distance_value == null) {
+      return 'R\$ 0,00';
+    }
+
+    // Cálculo do preço:
+    // Bandeirada: R$ 5,00
+    // Por km: R$ 2,50/km
+    // Taxa mínima: R$ 8,00
+    
+    double distanceInKm = (tripDirectionDetailsInfo!.distance_value! / 1000);
+    double baseFare = 5.0;
+    double perKmRate = 2.50;
+    double minimumFare = 8.0;
+    
+    double totalFare = baseFare + (distanceInKm * perKmRate);
+    
+    if (totalFare < minimumFare) {
+      totalFare = minimumFare;
+    }
+    
+    return 'R\$ ${totalFare.toStringAsFixed(2)}';
   }
 
   // Future<void> drawPolylineFromOriginToDestination() async CÓDIGO ABAIXO POSSIVELMENTE CORRIGIDO, TESTAR, SENÃO, VOLTAR PARA ESSE
@@ -834,6 +1008,12 @@ locateUserPosition() async {
       );
 
       polylineSet.add(polyline);
+      
+      // Mostrar detalhes da corrida
+      searchLocationContainerHeight = 0;
+      rideDetailsContainerHeight = 320;
+      showRideDetails = true;
+      bottomPaddingOfMap = 340;
       });
 
       //condições para o zoom ajustar o mapa quando o desenho traçar a rota, aparecer correto na tela
