@@ -1,0 +1,63 @@
+name: chofair_user
+description: Chofair User App - Modernized for 2026
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Core Firebase (UPDATED 2026)
+  firebase_core: ^4.5.0
+  firebase_auth: ^6.2.0
+  firebase_database: ^12.1.4
+  firebase_storage: ^13.1.0
+  firebase_messaging: ^16.1.2
+  
+  # Maps & Location (UPDATED 2026)
+  google_maps_flutter: ^2.9.0
+  geolocator: ^14.0.2
+  flutter_polyline_points: ^3.1.0
+  flutter_geofire: ^2.0.7
+  
+  # Image Management (NEW - for profile photos)
+  image_picker: ^1.1.2
+  flutter_image_compress: ^2.3.0
+  cached_network_image: ^3.4.1
+  path_provider: ^2.1.5
+  file_picker: ^8.1.6
+  
+  # Utilities (UPDATED 2026)
+  http: ^1.2.2
+  provider: ^6.1.2
+  fluttertoast: ^9.0.0
+  intl: ^0.20.2
+  cupertino_icons: ^1.0.8
+  smooth_star_rating_nsafe: ^1.0.0+1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - images/
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/custom-fonts/#from-packages
